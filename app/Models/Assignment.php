@@ -14,13 +14,16 @@ class Assignment extends Model
     use HasFactory;
 
     protected $fillable = [
-        'course_id',
         'session_id',
         'title',
         'description',
         'deadline',
     ];
 
+    protected $casts = [
+        'deadline' => 'datetime',
+    ];
+    
     public function course()
     {
         return $this->belongsTo(Course::class);

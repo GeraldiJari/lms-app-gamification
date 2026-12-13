@@ -2,6 +2,13 @@
 
 @section('content')
 
+@php
+    $isCompleted = \App\Models\MaterialProgress::where('user_id', auth()->id())
+        ->where('material_id', $material->id)
+        ->whereNotNull('completed_at')
+        ->exists();
+@endphp
+
 <div class="space-y-6 sm:space-y-8">
 
     <x-student.breadcrumb
@@ -89,9 +96,107 @@
         {{-- Completion --}}
         <div class="mt-10 border-t border-slate-100 pt-6">
 
-            <x-student.button>
-                Tandai Selesai
-            </x-student.button>
+            @if ($isCompleted)
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+                    <div class="flex items-center gap-2 text-sm font-medium text-green-600">
+                        <span class="flex h-8 w-8 items-center justify-center rounded-full bg-green-50">
+                            ✓
+                        </span>
+
+                        <span>Materi selesai</span>
+                    </div>
+
+                    <form
+                        method="POST"
+                        action="{{ route('student.materials.uncomplete', [
+                            'course' => $course,
+                            'session' => $session,
+                            'material' => $material,
+                        ]) }}"
+                    >
+                        @csrf
+
+                        <button
+                            type="submit"
+                            class="text-sm font-medium text-slate-500 transition hover:text-red-600"
+                        >
+                            Batalkan selesai
+                        </button>
+                    </form>
+
+                </div>
+            @else
+                <form
+                    method="POST"
+                    action="{{ route('student.materials.complete', [
+                        'course' => $course,
+                        'session' => $session,
+                        'material' => $material,
+                    ]) }}"
+                >
+                    @csrf
+
+                    <button
+                        type="submit"
+                        class="inline-flex items-center justify-center rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
+                    >
+                        Tandai sebagai selesai
+                    </button>
+                </form>
+            @endif
+
+        </div>
+
+        {{-- Material Navigation --}}
+        <div class="mt-6 border-t border-slate-100 pt-6">
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+
+                {{-- Previous --}}
+                @if ($previousMaterial)
+                    <a
+                        href="{{ route('student.materials.show', [
+                            'course' => $course,
+                            'session' => $session,
+                            'material' => $previousMaterial,
+                        ]) }}"
+                        class="group rounded-xl border border-slate-200 bg-white p-4 transition hover:border-blue-300 hover:shadow-sm"
+                    >
+                        <p class="text-xs font-medium text-slate-500">
+                            ← Materi Sebelumnya
+                        </p>
+
+                        <p class="mt-1 font-semibold text-slate-800 transition group-hover:text-blue-600">
+                            {{ $previousMaterial->title }}
+                        </p>
+                    </a>
+                @else
+                    <div></div>
+                @endif
+
+
+                {{-- Next --}}
+                @if ($nextMaterial)
+                    <a
+                        href="{{ route('student.materials.show', [
+                            'course' => $course,
+                            'session' => $session,
+                            'material' => $nextMaterial,
+                        ]) }}"
+                        class="group rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-blue-300 hover:shadow-sm sm:text-right"
+                    >
+                        <p class="text-xs font-medium text-slate-500">
+                            Materi Berikutnya →
+                        </p>
+
+                        <p class="mt-1 font-semibold text-slate-800 transition group-hover:text-blue-600">
+                            {{ $nextMaterial->title }}
+                        </p>
+                    </a>
+                @endif
+
+            </div>
 
         </div>
 

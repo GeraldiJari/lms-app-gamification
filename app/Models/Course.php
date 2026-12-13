@@ -18,6 +18,7 @@ class Course extends Model
         'name',
         'description',
         'teacher_id',
+        'join_code',
     ];
 
     public function users()
@@ -54,5 +55,22 @@ class Course extends Model
     public function sessions()
     {
         return $this->hasMany(Session::class);
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Course $course) {
+            if (empty($course->join_code)) {
+                do {
+                    $code = \Illuminate\Support\Str::upper(
+                        \Illuminate\Support\Str::random(8)
+                    );
+                } while (
+                    static::where('join_code', $code)->exists()
+                );
+
+                $course->join_code = $code;
+            }
+        });
     }
 }

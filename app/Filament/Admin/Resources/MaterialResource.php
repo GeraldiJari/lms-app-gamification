@@ -31,6 +31,8 @@ class MaterialResource extends Resource
 
     protected static ?string $navigationLabel = 'Materi';
 
+    protected static ?string $navigationGroup = 'Manajemen Pembelajaran';
+
     public static function form(Form $form): Form
     {
         return $form

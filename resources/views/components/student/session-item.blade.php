@@ -1,14 +1,27 @@
 @props([
     'session',
     'course',
-    // 'material',
     'number' => null,
+    'completedMaterialIds' => collect(),
 ])
+
 
 <details
     class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md"
 >
+    @php
+        $totalMaterials = $session->materials->count();
 
+        $completedMaterials = $session->materials
+            ->filter(fn ($material) => $completedMaterialIds->has($material->id))
+            ->count();
+
+        $sessionProgress = $totalMaterials > 0
+            ? (int) round(
+                ($completedMaterials / $totalMaterials) * 100
+            )
+            : 0;
+    @endphp
     {{-- Session Header --}}
     <summary
         class="flex cursor-pointer list-none items-center justify-between gap-4 p-5"
@@ -39,10 +52,11 @@
                 @endif
 
                 <div class="mt-2 flex flex-wrap gap-3 text-xs text-slate-500">
-
-                    <span>
-                        📚 {{ $session->materials->count() }} Material
-                    </span>
+                    @if ($totalMaterials > 0)
+                        <span>
+                            📚 {{ $completedMaterials }}/{{ $totalMaterials }} Material selesai
+                        </span>
+                    @endif
 
                     <span>
                         📝 {{ $session->assignments->count() }} Assignment
@@ -98,6 +112,10 @@
             {{-- Materials --}}
             @forelse($session->materials as $material)
 
+                @php
+                    $isCompleted = $completedMaterialIds->has($material->id);
+                @endphp
+
                 <a
                     href="{{ route('student.materials.show', [
                         'course' => $course,
@@ -109,10 +127,15 @@
 
                     <div class="flex min-w-0 items-center gap-3">
 
+                        {{-- Status Material --}}
                         <div
-                            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50"
+                            @class([
+                                'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
+                                'bg-green-50 text-green-600' => $isCompleted,
+                                'bg-blue-50 text-blue-600' => ! $isCompleted,
+                            ])
                         >
-                            📚
+                            {{ $isCompleted ? '✓' : '📚' }}
                         </div>
 
                         <div class="min-w-0">
@@ -129,8 +152,16 @@
 
                     </div>
 
-                    <span class="ml-4 shrink-0 text-sm text-slate-400">
-                        →
+                    <span class="ml-4 shrink-0">
+                        @if ($isCompleted)
+                            <span class="text-sm font-semibold text-green-600">
+                                Selesai
+                            </span>
+                        @else
+                            <span class="text-sm text-slate-400">
+                                →
+                            </span>
+                        @endif
                     </span>
 
                 </a>
@@ -144,7 +175,11 @@
             @forelse($session->assignments as $assignment)
 
                 <a
-                    href="#"
+                    href="{{ route('student.assignments.show', [
+                        'course' => $course,
+                        'session' => $session,
+                        'assignment' => $assignment,
+                    ]) }}"
                     class="flex items-center justify-between rounded-xl border border-transparent bg-white p-4 transition hover:border-slate-200 hover:shadow-sm"
                 >
 
@@ -185,7 +220,11 @@
             @forelse($session->quizzes as $quiz)
 
                 <a
-                    href="#"
+                    href="{{ route('student.quizzes.show', [
+                        'course' => $course,
+                        'session' => $session,
+                        'quiz' => $quiz,
+                    ]) }}"
                     class="flex items-center justify-between rounded-xl border border-transparent bg-white p-4 transition hover:border-slate-200 hover:shadow-sm"
                 >
 

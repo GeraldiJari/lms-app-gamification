@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\PointLog;
 use App\Models\Session;
+use App\Models\MaterialProgress;
 
 class Material extends Model
 {
@@ -30,5 +31,10 @@ class Material extends Model
     public function pointLogs()
     {
         return $this->morphMany(PointLog::class, 'source');
+    }
+
+    public function progress()
+    {
+        return $this->hasMany(MaterialProgress::class);
     }
 }

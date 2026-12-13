@@ -52,6 +52,15 @@
         :message="session('error')"
     />
 
+    @if (session('success'))
+        <div
+            role="status"
+            class="fixed bottom-5 right-5 z-50 max-w-sm rounded-xl bg-green-600 px-5 py-4 text-white shadow-lg"
+        >
+            {{ session('success') }}
+        </div>
+    @endif
+
 </body>
 
 </html>

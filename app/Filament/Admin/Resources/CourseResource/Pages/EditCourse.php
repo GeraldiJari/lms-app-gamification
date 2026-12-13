@@ -10,6 +10,15 @@ class EditCourse extends EditRecord
 {
     protected static string $resource = CourseResource::class;
 
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        if (auth()->user()?->role === 'teacher') {
+            $data['teacher_id'] = auth()->id();
+        }
+
+        return $data;
+    }
+
     protected function getHeaderActions(): array
     {
         return [

@@ -21,6 +21,8 @@ class QuestionResource extends Resource
     protected static ?string $navigationGroup = 'LMS';
     protected static bool $shouldRegisterNavigation = false;
 
+    
+
     public static function form(Form $form): Form
     {
         return $form

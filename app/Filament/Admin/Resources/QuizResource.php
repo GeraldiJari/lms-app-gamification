@@ -13,6 +13,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use App\Filament\Admin\Resources\QuizResource\RelationManagers\QuestionsRelationManager;
+// use App\Filament\Admin\Resources\QuizResource\RelationManagers\AttemptsRelationManager;
 
 class QuizResource extends Resource
 {
@@ -47,6 +48,30 @@ class QuizResource extends Resource
                 ->label('Durasi (menit)')
                 ->numeric()
                 ->default(30),
+            
+            Forms\Components\Toggle::make('auto_scoring')
+                ->label('Automatic Scoring')
+                ->helperText('Penilaian otomatis hanya tersedia jika semua soal berupa pilihan ganda.')
+                ->default(false)
+                ->live()
+                ->disabled(function ($record) {
+                    return $record
+                        ? $record->questions()->where('type', 'essay')->exists()
+                        : false;
+                })
+                ->dehydrated(),
+
+            Forms\Components\TextInput::make('max_attempts')
+                ->label('Maksimal Percobaan')
+                ->numeric()
+                ->integer()
+                ->minValue(1)
+                ->default(1)
+                ->required()
+                ->disabled(fn ($get) => (bool) $get('auto_scoring'))
+                ->dehydrated()
+                ->helperText('Automatic Scoring aktif berarti maksimal 1 percobaan.'),
+
             ]);
     }
 
@@ -73,6 +98,7 @@ class QuizResource extends Resource
     {
         return [
             QuestionsRelationManager::class,
+            // AttemptsRelationManager::class,
         ];
     }
 

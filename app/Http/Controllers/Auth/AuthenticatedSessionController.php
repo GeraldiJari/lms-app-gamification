@@ -37,6 +37,20 @@ class AuthenticatedSessionController extends Controller
         // return redirect()->intended(RouteServiceProvider::HOME);
     }
 
+    // Jika Error 403, gunakan kode di bawah ini untuk menggantikan fungsi store di atas
+
+    // public function store(LoginRequest $request): RedirectResponse
+    // {
+    //     $request->authenticate();
+    //     $request->session()->regenerate();
+
+    //     return match (auth()->user()->role) {
+    //         'admin', 'teacher' => redirect('/admin'),
+    //         'student' => redirect('/learning'),
+    //         default => abort(403),
+    //     };
+    // }
+
     /**
      * Destroy an authenticated session.
      */

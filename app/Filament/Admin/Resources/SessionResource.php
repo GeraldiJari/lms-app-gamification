@@ -22,7 +22,60 @@ class SessionResource extends Resource
     protected static ?string $model = Session::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
-    protected static bool $shouldRegisterNavigation = false;
+    // protected static bool $shouldRegisterNavigation = false;
+    protected static ?string $modelLabel = 'Pertemuan Pembelajaran';
+
+    protected static ?string $pluralModelLabel = 'Pertemuan Pembelajaran';
+
+    protected static ?string $navigationLabel = 'Pertemuan Pembelajaran';
+    protected static ?string $navigationGroup = 'Manajemen Pembelajaran';
+
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+        $user = auth()->user();
+
+        if ($user?->role === 'teacher') {
+            $query->whereHas('course', function (Builder $courseQuery) use ($user) {
+                $courseQuery->where('teacher_id', $user->id);
+            });
+        } elseif ($user?->role !== 'admin') {
+            $query->whereRaw('1 = 0');
+        }
+
+        return $query;
+    }
+
+    public static function canViewAny(): bool
+    {
+        return in_array(auth()->user()?->role, ['admin', 'teacher'], true);
+    }
+
+    public static function canCreate(): bool
+    {
+        return in_array(auth()->user()?->role, ['admin', 'teacher'], true);
+    }
+
+    public static function canEdit($record): bool
+    {
+        $user = auth()->user();
+
+        return $user?->role === 'admin'
+            || (
+                $user?->role === 'teacher'
+                && (int) $record->course?->teacher_id === (int) $user->id
+            );
+    }
+
+    public static function canDelete($record): bool
+    {
+        return static::canEdit($record);
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return in_array(auth()->user()?->role, ['admin', 'teacher'], true);
+    }
 
     public static function form(Form $form): Form
     {

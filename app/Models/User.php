@@ -15,6 +15,7 @@ use App\Models\QuizAttempt;
 use App\Models\Point;
 use App\Models\PointLog;
 use App\Models\Badge;
+use App\Models\MaterialProgress;
 
 class User extends Authenticatable implements FilamentUser
 {
@@ -27,6 +28,7 @@ class User extends Authenticatable implements FilamentUser
      */
     protected $fillable = [
         'name',
+        'nis',
         'email',
         'password',
         'role',
@@ -53,7 +55,7 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return in_array($this->role, ['admin', 'guru']);
+        return in_array($this->role, ['admin', 'teacher'], true);
     }
 
     public function courses()
@@ -90,5 +92,10 @@ class User extends Authenticatable implements FilamentUser
     public function enrolledCourses()
     {
         return $this->belongsToMany(Course::class, 'course_user');
+    }
+
+    public function materialProgress()
+    {
+        return $this->hasMany(MaterialProgress::class);
     }
 }

@@ -16,6 +16,7 @@ class PointLog extends Model
         'source_type',
         'points',
         'description',
+        'rule_key',
     ];
 
     public function user()

@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\User;
 
 class Badge extends Model
 {
@@ -13,7 +12,19 @@ class Badge extends Model
     protected $fillable = [
         'name',
         'description',
+        'type',
+        'criteria',
+        'icon',
+        'image_path',
+        'rarity',
         'required_points',
+        'is_active',
+    ];
+
+    protected $casts = [
+        'criteria' => 'array',
+        'required_points' => 'integer',
+        'is_active' => 'boolean',
     ];
 
     public function users()

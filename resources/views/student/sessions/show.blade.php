@@ -77,25 +77,23 @@
 
         @endif
 
-
         {{-- Quiz --}}
         @if($session->quizzes->count())
-
             <x-student.activity-card
                 title="Quiz"
                 icon="🎯"
                 :count="$session->quizzes->count()"
                 button="Lihat Quiz"
-                url="#"
+                :url="route('student.quizzes.index', [
+                    $course,
+                    $session
+                ])"
             />
-
         @else
-
             <x-student.empty-state
                 title="Belum ada quiz"
                 description="Belum ada quiz untuk pertemuan ini."
             />
-
         @endif
 
     </div>

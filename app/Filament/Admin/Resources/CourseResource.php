@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 // use App\Filament\Admin\Resources\CourseResource\RelationManagers\AssignmentsRelationManager;
 // use App\Filament\Admin\Resources\CourseResource\RelationManagers\QuizzesRelationManager;
 use App\Filament\Admin\Resources\CourseResource\RelationManagers\SessionsRelationManager;
+use Filament\Forms\Components\Hidden;
 
 class CourseResource extends Resource
 {
@@ -33,6 +34,7 @@ class CourseResource extends Resource
     protected static ?string $modelLabel = 'Kursus';
     protected static ?string $pluralModelLabel = 'Kursus';
     protected static ?string $navigationLabel = 'Kursus';
+    protected static ?string $navigationGroup = 'Manajemen Pembelajaran';
 
     // public static function form(Form $form): Form
     // {
@@ -59,52 +61,94 @@ class CourseResource extends Resource
     //     ]);
     // }
 
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+        $user = auth()->user();
+
+        if ($user?->role === 'teacher') {
+            $query->where('teacher_id', $user->id);
+        } elseif ($user?->role !== 'admin') {
+            $query->whereRaw('1 = 0');
+        }
+
+        return $query;
+    }
+
+    public static function canViewAny(): bool
+    {
+        return in_array(auth()->user()?->role, ['admin', 'teacher'], true);
+    }
+
+    public static function canCreate(): bool
+    {
+        return in_array(auth()->user()?->role, ['admin', 'teacher'], true);
+    }
+
+    public static function canEdit($record): bool
+    {
+        $user = auth()->user();
+
+        return $user?->role === 'admin'
+            || (
+                $user?->role === 'teacher'
+                && (int) $record->teacher_id === (int) $user->id
+            );
+    }
+
+    public static function canDelete($record): bool
+    {
+        return static::canEdit($record);
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return in_array(auth()->user()?->role, ['admin', 'teacher'], true);
+    }
+
     public static function form(Form $form): Form
-{
-    return $form->schema([
-        Grid::make(3)
-            ->schema([
-                
-                // FORM INPUT
-                Section::make('Informasi Course')
-                    ->schema([
-                        TextInput::make('name')
-                            ->label('Nama Course')
-                            ->required()
-                            ->live()
-                            ->maxLength(255),
+    {
+        return $form->schema([
+            Grid::make(3)
+                ->schema([
+                    
+                    // FORM INPUT
+                    Section::make('Informasi Course')
+                        ->schema([
+                            TextInput::make('name')
+                                ->label('Nama Course')
+                                ->required()
+                                ->live()
+                                ->maxLength(255),
 
-                        Textarea::make('description')
-                            ->label('Deskripsi')
-                            ->rows(4)
-                            ->live(),
+                            TextInput::make('join_code')
+                                ->label('Enrollment Key')
+                                ->readOnly()
+                                ->dehydrated(false)
+                                ->visibleOn('edit')
+                                ->helperText('Bagikan kode ini kepada siswa agar mereka dapat bergabung.'),
 
-                        Select::make('teacher_id')
-                            ->label('Pengajar')
-                            ->relationship('users', 'name')
-                            ->searchable()
-                            ->preload()
-                            ->required(),
-                    ])
-                    // ->columnSpan(2),
+                            Textarea::make('description')
+                                ->label('Deskripsi')
+                                ->rows(4)
+                                ->live(),
 
-                // // 🔥 PREVIEW (feel UI siswa)
-                // Section::make('Preview (Siswa)')
-                //     ->schema([
-                //         Placeholder::make('preview_card')
-                //             ->label('')
-                //             ->content(function ($get) {
-                //                 $name = $get('name') ?? 'Nama Course';
-                //                 $desc = $get('description') ?? 'Deskripsi course...';
-
-                //                 return "📘 {$name}\n\n{$desc}\n\n🎯 Progress: 0%";
-                //             }),
-                //     ])
-                //     ->columnSpan(1),
-            ])
-    ]);
-}
-
+                            Select::make('teacher_id')
+                                ->label('Pengajar')
+                                ->relationship(
+                                    name: 'teacher',
+                                    titleAttribute: 'name',
+                                    modifyQueryUsing: fn ($query) =>
+                                        $query->where('role', 'teacher', 'admin')
+                                )
+                                ->searchable()
+                                ->preload()
+                                ->required(),
+                        ])
+                        // ->columnSpan(2),
+                ])
+        ]);
+    }
 
     public static function table(Table $table): Table
     {
@@ -118,11 +162,12 @@ class CourseResource extends Resource
                 TextColumn::make('description')
                     ->limit(30),
 
-                TextColumn::make('users.name')
+                TextColumn::make('teacher.name')
                     ->label('Pengajar'),
 
-                TextColumn::make('created_at')
-                    ->dateTime('d M Y'),
+                TextColumn::make('join_code')
+                    ->label('Enrollment Key')
+                    ->copyable()
             ])
             ->filters([])
             ->actions([

@@ -12,7 +12,7 @@ class DashboardController extends Controller
         $user = auth()->user();
 
 
-        if($user->role === 'admin' || $user->role === 'guru')
+        if($user->role === 'admin' || $user->role === 'teacher')
         {
             return redirect('/admin');
         }

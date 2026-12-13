@@ -13,6 +13,27 @@ class Quiz extends Model
 {
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        static::saving(function (Quiz $quiz) {
+            if (!$quiz->auto_scoring) {
+                return;
+            }
+
+            // Auto-scoring tidak boleh aktif jika ada soal essay.
+            if (
+                $quiz->exists &&
+                $quiz->questions()->where('type', 'essay')->exists()
+            ) {
+                $quiz->auto_scoring = false;
+                return;
+            }
+
+            // Auto-scoring aktif berarti hanya satu percobaan.
+            $quiz->max_attempts = 1;
+        });
+    }
+
     protected $fillable = [
         'course_id',
         'title',
@@ -21,6 +42,14 @@ class Quiz extends Model
         'time_limit',
         'deadline',
         'session_id',
+        'auto_scoring',
+        'max_attempts',
+    ];
+
+    protected $casts = [
+        'auto_scoring' => 'boolean',
+        'max_attempts' => 'integer',
+        'deadline' => 'datetime',
     ];
 
     public function course()

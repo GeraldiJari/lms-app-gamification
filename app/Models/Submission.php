@@ -11,13 +11,20 @@ use App\Models\User;
 class Submission extends Model
 {
     use HasFactory;
-
+    
     protected $fillable = [
         'assignment_id',
         'user_id',
         'file_path',
+        'original_filename',
         'score',
+        'feedback',
         'submitted_at',
+    ];
+
+    protected $casts = [
+        'submitted_at' => 'datetime',
+        'score' => 'integer',
     ];
 
     public function assignment()
