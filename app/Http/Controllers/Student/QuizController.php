@@ -489,13 +489,18 @@ class QuizController extends Controller
             // Reward diberikan setelah attempt berhasil diselesaikan.
             $user = User::findOrFail($lockedAttempt->user_id);
 
-            app(\App\Services\GamificationService::class)
-                ->awardActivityPoints(
-                    $user,
-                    $quiz,
-                    'quiz_completed',
-                    'Menyelesaikan kuis: ' . $quiz->title
-                );
+            $gamification = app(\App\Services\GamificationService::class);
+
+            // Berikan poin setelah attempt selesai.
+            $gamification->awardActivityPoints(
+                $user,
+                $quiz,
+                'quiz_completed',
+                'Menyelesaikan kuis: ' . $quiz->title
+            );
+
+            // Periksa kriteria Activity Badge.
+            $gamification->syncActivityBadges($user);
             
         });
     }

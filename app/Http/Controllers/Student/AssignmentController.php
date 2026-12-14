@@ -167,13 +167,18 @@ class AssignmentController extends Controller
         }
 
         if ($isFirstSubmission) {
-            app(\App\Services\GamificationService::class)
-                ->awardActivityPoints(
-                    $user,
-                    $assignment,
-                    'assignment_submitted',
-                    'Mengumpulkan tugas: ' . $assignment->title
-                );
+            $gamification = app(\App\Services\GamificationService::class);
+
+            // Berikan poin untuk pengumpulan pertama.
+            $gamification->awardActivityPoints(
+                $user,
+                $assignment,
+                'assignment_submitted',
+                'Mengumpulkan tugas: ' . $assignment->title
+            );
+
+            // Periksa apakah ada Activity Badge yang memenuhi kriteria.
+            $gamification->syncActivityBadges($user);
         }
 
         // Hapus file lama hanya setelah data berhasil disimpan.

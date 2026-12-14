@@ -9,6 +9,10 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use App\Models\User;
+use App\Models\UserBadge;
+use Filament\Notifications\Notification;
+use Illuminate\Support\Facades\DB;
 
 class BadgeResource extends Resource
 {
@@ -273,6 +277,101 @@ class BadgeResource extends Resource
                     ->boolean(),
             ])
             ->actions([
+                Tables\Actions\Action::make('awardSpecialBadge')
+                    ->label('Berikan Badge')
+                    ->icon('heroicon-o-gift')
+                    ->color('success')
+                    ->visible(fn (Badge $record): bool =>
+                        $record->type === 'special'
+                        && $record->is_active
+                    )
+                    ->form([
+                        Forms\Components\Select::make('user_ids')
+                            ->label('Pilih Mahasiswa')
+                            ->multiple()
+                            ->searchable()
+                            ->preload()
+                            ->options(fn (): array =>
+                                User::query()
+                                    ->where('role', 'student')
+                                    ->orderBy('name')
+                                    ->pluck('name', 'id')
+                                    ->all()
+                            )
+                            ->required()
+                            ->helperText('Pilih satu atau beberapa mahasiswa penerima Badge.'),
+                    ])
+                    ->modalHeading('Berikan Badge Special')
+                    ->modalDescription('Badge akan ditambahkan ke koleksi mahasiswa yang dipilih.')
+                    ->modalSubmitActionLabel('Berikan Badge')
+                    ->requiresConfirmation()
+                    ->action(function (Badge $record, array $data): void {
+                        $awarded = 0;
+                        $alreadyOwned = 0;
+
+                        DB::transaction(function () use (
+                            $record,
+                            $data,
+                            &$awarded,
+                            &$alreadyOwned
+                        ): void {
+                            // Pastikan Badge masih termasuk kategori Special dan aktif.
+                            if ($record->type !== 'special' || ! $record->is_active) {
+                                throw new \Illuminate\Auth\Access\AuthorizationException(
+                                    'Badge ini tidak dapat diberikan.'
+                                );
+                            }
+
+                            // Ambil hanya akun dengan role student.
+                            $students = User::query()
+                                ->where('role', 'student')
+                                ->whereIn('id', $data['user_ids'])
+                                ->get();
+
+                            foreach ($students as $student) {
+                                $userBadge = UserBadge::firstOrCreate(
+                                    [
+                                        'user_id' => $student->id,
+                                        'badge_id' => $record->id,
+                                    ],
+                                    [
+                                        'earned_at' => now(),
+                                    ]
+                                );
+
+                                if ($userBadge->wasRecentlyCreated) {
+                                    $awarded++;
+                                } else {
+                                    $alreadyOwned++;
+                                }
+                            }
+                        });
+
+                        if ($awarded > 0) {
+                            Notification::make()
+                                ->success()
+                                ->title('Badge berhasil diberikan')
+                                ->body("{$awarded} mahasiswa menerima Badge baru.")
+                                ->send();
+                        }
+
+                        if ($alreadyOwned > 0) {
+                            Notification::make()
+                                ->warning()
+                                ->title('Sebagian mahasiswa sudah memiliki Badge')
+                                ->body("{$alreadyOwned} mahasiswa tidak menerima duplikat Badge.")
+                                ->send();
+                        }
+
+                        if ($awarded === 0 && $alreadyOwned === 0) {
+                            Notification::make()
+                                ->danger()
+                                ->title('Tidak ada Badge yang diberikan')
+                                ->body('Tidak ditemukan mahasiswa yang valid.')
+                                ->send();
+                        }
+                    }),
+
                 Tables\Actions\EditAction::make(),
 
                 Tables\Actions\DeleteAction::make()

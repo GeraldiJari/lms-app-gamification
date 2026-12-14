@@ -98,4 +98,9 @@ class User extends Authenticatable implements FilamentUser
     {
         return $this->hasMany(MaterialProgress::class);
     }
+
+    public function userAchievements()
+    {
+        return $this->hasMany(UserAchievement::class);
+    }
 }

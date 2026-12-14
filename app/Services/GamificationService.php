@@ -161,6 +161,9 @@ class GamificationService
     }
 
 
+    /**
+     * Sinkronisasi badge berdasarkan aktivitas mahasiswa.
+     */
     public function syncActivityBadges(User $user): int
     {
         return DB::transaction(function () use ($user) {
@@ -169,12 +172,27 @@ class GamificationService
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            // Total materi yang telah diselesaikan.
             $materialCount = \App\Models\MaterialProgress::query()
                 ->where('user_id', $lockedUser->id)
                 ->whereNotNull('completed_at')
-                ->distinct('material_id')
+                ->distinct()
                 ->count('material_id');
 
+            // Total tugas yang telah dikumpulkan.
+            $assignmentCount = \App\Models\Submission::query()
+                ->where('user_id', $lockedUser->id)
+                ->whereNotNull('submitted_at')
+                ->distinct()
+                ->count('assignment_id');
+
+            // Total kuis yang telah diselesaikan.
+            $quizCount = \App\Models\QuizAttempt::query()
+                ->where('user_id', $lockedUser->id)
+                ->whereNotNull('finished_at')
+                ->distinct()
+                ->count('quiz_id');
+            
             $badges = Badge::query()
                 ->where('type', 'activity')
                 ->where('is_active', true)
@@ -190,13 +208,31 @@ class GamificationService
                 }
 
                 $allCriteriaMet = collect($criteria)->every(
-                    function (array $criterion) use ($materialCount): bool {
+                    function ($criterion) use (
+                        $materialCount,
+                        $assignmentCount,
+                        $quizCount
+                    ): bool {
+                        if (! is_array($criterion)) {
+                            return false;
+                        }
+
+                        $requiredValue = (int) ($criterion['value'] ?? 0);
+
+                        if ($requiredValue <= 0) {
+                            return false;
+                        }
+
                         return match ($criterion['key'] ?? null) {
                             'materials_completed' =>
-                                $materialCount >= (int) ($criterion['value'] ?? 0),
+                                $materialCount >= $requiredValue,
 
-                            // Kriteria lain akan diimplementasikan
-                            // pada tahap integrasi berikutnya.
+                            'assignments_submitted' =>
+                                $assignmentCount >= $requiredValue,
+
+                            'quizzes_completed' =>
+                                $quizCount >= $requiredValue,
+
                             default => false,
                         };
                     }
@@ -224,5 +260,6 @@ class GamificationService
             return $awarded;
         });
     }
+
 
 }
