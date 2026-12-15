@@ -5,8 +5,7 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Point;
-use App\Models\Badge;
-use App\Models\UserBadge;
+use App\Models\Achievement;
 use App\Services\LearningProgressService;
 
 class DashboardController extends Controller
@@ -52,32 +51,50 @@ class DashboardController extends Controller
             }
         }
 
-        // Total poin siswa.
+        // Total Points.
         $totalPoints = Point::where('user_id', $user->id)
             ->value('total_points') ?? 0;
 
-        // Badge yang sudah diperoleh.
-        $earnedBadges = $user->badges()
-            ->withPivot('earned_at')
-            ->orderByPivot('earned_at', 'desc')
+        // Achievement yang sudah diperoleh.
+        $earnedAchievements = $user->userAchievements()
+            ->with('achievement')
+            ->where('status', 'completed')
+            ->orderByDesc('completed_at')
             ->get();
 
-        // Badge berikutnya yang belum diperoleh.
-        $nextBadge = Badge::query()
-            ->where('type', 'point')
-            ->where('required_points', '>', $totalPoints)
-            ->whereNotIn(
-                'id',
-                $earnedBadges->pluck('id')
-            )
-            ->orderBy('required_points')
-            ->first();
+        // Achievement yang belum diselesaikan.
+        // Special, Challenge, dan Leaderboard belum ditampilkan
+        // karena Special diberikan manual dan evaluator lainnya
+        // belum diimplementasikan.
+        $nextAchievements = Achievement::query()
+            ->where('is_active', true)
+            ->whereIn('type', [
+                'activity',
+                'point',
+                'milestone',
+            ])
+            ->whereDoesntHave('userAchievements', function ($query) use ($user) {
+                $query->where('user_id', $user->id)
+                    ->where('status', 'completed');
+            })
+            ->with([
+                'userAchievements' => function ($query) use ($user) {
+                    $query->where('user_id', $user->id);
+                },
+            ])
+            ->orderBy('created_at')
+            ->limit(4)
+            ->get();
 
+        // Data Gamification untuk Dashboard.
         $gamification = [
             'total_points' => (int) $totalPoints,
-            'earned_badges' => $earnedBadges,
-            'badge_count' => $earnedBadges->count(),
-            'next_badge' => $nextBadge,
+
+            'achievement_count' => $earnedAchievements->count(),
+
+            'earned_achievements' => $earnedAchievements,
+
+            'next_achievements' => $nextAchievements,
         ];
 
         return view('student.dashboard', compact(

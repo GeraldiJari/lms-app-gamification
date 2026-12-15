@@ -2,10 +2,8 @@
 
 namespace App\Services;
 
-use App\Models\Badge;
 use App\Models\User;
 use App\Models\UserAchievement;
-use App\Models\UserBadge;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -48,7 +46,6 @@ class AchievementRewardService
             $distributed = 0;
 
             foreach ($userAchievement->achievement->rewards as $reward) {
-
                 $rewardData = $reward->reward_data;
 
                 if (! is_array($rewardData)) {
@@ -58,9 +55,7 @@ class AchievementRewardService
                 }
 
                 switch ($reward->type) {
-
                     case 'points':
-
                         $amount = (int) ($rewardData['amount'] ?? 0);
 
                         if ($amount <= 0) {
@@ -84,36 +79,7 @@ class AchievementRewardService
 
                         break;
 
-                    case 'badge':
-
-                        $badgeId = (int) ($rewardData['badge_id'] ?? 0);
-
-                        $badge = Badge::find($badgeId);
-
-                        if (! $badge) {
-                            throw new RuntimeException(
-                                'Badge pada Achievement Reward tidak ditemukan.'
-                            );
-                        }
-
-                        $userBadge = UserBadge::firstOrCreate(
-                            [
-                                'user_id' => $user->id,
-                                'badge_id' => $badge->id,
-                            ],
-                            [
-                                'earned_at' => now(),
-                            ]
-                        );
-
-                        if ($userBadge->wasRecentlyCreated) {
-                            $distributed++;
-                        }
-
-                        break;
-
                     default:
-
                         throw new RuntimeException(
                             'Jenis Achievement Reward belum didukung: ' .
                                 $reward->type

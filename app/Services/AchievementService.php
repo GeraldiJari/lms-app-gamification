@@ -51,15 +51,21 @@ class AchievementService
                     ->count('quiz_id'),
             ];
 
-            // Mengambil total Points pengguna.
+            // Total Points pengguna.
             $totalPoints = (int) (
                 Point::query()
                     ->where('user_id', $lockedUser->id)
                     ->value('total_points') ?? 0
             );
 
+            // Hanya kategori yang didukung evaluator otomatis.
             $achievements = Achievement::query()
                 ->where('is_active', true)
+                ->whereIn('type', [
+                    'activity',
+                    'point',
+                    'milestone',
+                ])
                 ->get();
 
             $completedCount = 0;
@@ -67,7 +73,6 @@ class AchievementService
 
             foreach ($achievements as $achievement) {
 
-                // Menentukan kriteria yang didukung berdasarkan tipe.
                 $allowedKeys = match ($achievement->type) {
 
                     'activity' => [
@@ -87,18 +92,16 @@ class AchievementService
                         'points_total',
                     ],
 
-                    // Special diberikan secara manual.
-                    // Challenge dan Leaderboard menunggu evaluator tersendiri.
                     default => [],
                 };
 
-                if (empty($allowedKeys)) {
-                    continue;
-                }
-
                 $criteria = $achievement->criteria;
 
-                if (! is_array($criteria) || empty($criteria)) {
+                if (
+                    empty($allowedKeys)
+                    || ! is_array($criteria)
+                    || empty($criteria)
+                ) {
                     continue;
                 }
 
@@ -119,13 +122,14 @@ class AchievementService
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                // Achievement yang sudah selesai tidak diberikan ulang.
+                // Tidak memproses ulang Achievement yang selesai.
                 if ($userAchievement->status === 'completed') {
                     continue;
                 }
 
                 $progress = [];
                 $allCriteriaMet = true;
+                $validCriteriaCount = 0;
 
                 foreach ($criteria as $criterion) {
 
@@ -135,20 +139,24 @@ class AchievementService
                     }
 
                     $key = $criterion['key'] ?? null;
+
                     $requiredValue = (int) (
                         $criterion['value'] ?? 0
                     );
 
+                    // Validasi kriteria.
                     if (
                         ! is_string($key)
-                        || $requiredValue <= 0
                         || ! in_array($key, $allowedKeys, true)
+                        || $requiredValue <= 0
                     ) {
                         $allCriteriaMet = false;
                         continue;
                     }
 
-                    // Mengambil nilai aktual berdasarkan jenis kriteria.
+                    $validCriteriaCount++;
+
+                    // Nilai aktual.
                     $currentValue = match ($key) {
 
                         'materials_completed',
@@ -169,6 +177,11 @@ class AchievementService
                     }
                 }
 
+                // Minimal harus ada satu kriteria valid.
+                if ($validCriteriaCount === 0) {
+                    continue;
+                }
+
                 $userAchievement->progress = $progress;
                 $userAchievement->started_at ??= $now;
 
@@ -179,9 +192,8 @@ class AchievementService
 
                 $userAchievement->save();
 
-                // Distribusi reward hanya ketika pertama kali selesai.
+                // Distribusi reward hanya ketika pertama selesai.
                 if ($allCriteriaMet) {
-
                     $this->rewardService->distribute(
                         $lockedUser,
                         $userAchievement

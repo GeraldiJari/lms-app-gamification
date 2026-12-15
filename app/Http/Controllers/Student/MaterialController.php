@@ -105,7 +105,7 @@ public function complete(
             );
 
         $gamification = app(\App\Services\GamificationService::class);
-        $gamification->syncActivityBadges($user);
+        $gamification->syncAchievements($user);
     }
 
     return back()->with('success', 'Materi berhasil diselesaikan.');

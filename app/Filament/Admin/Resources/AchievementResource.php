@@ -12,6 +12,11 @@ use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use App\Models\User;
+use App\Models\UserAchievement;
+use App\Services\AchievementRewardService;
+use Filament\Notifications\Notification;
+use Illuminate\Support\Facades\DB;
 
 class AchievementResource extends Resource
 {
@@ -337,6 +342,107 @@ class AchievementResource extends Resource
             ->actions([
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make(),
+                Tables\Actions\Action::make('awardSpecialAchievement')
+                    ->label('Berikan Achievement')
+                    ->icon('heroicon-o-gift')
+                    ->color('success')
+                    ->visible(fn (Achievement $record): bool =>
+                        $record->type === 'special' && $record->is_active
+                    )
+                    ->form([
+                        Forms\Components\Select::make('users')
+                            ->label('Pilih Mahasiswa')
+                            ->multiple()
+                            ->searchable()
+                            ->preload()
+                            ->options(fn () => User::query()
+                                ->where('role', 'student')
+                                ->orderBy('name')
+                                ->pluck('name', 'id')
+                                ->all()
+                            )
+                            ->required(),
+                    ])
+                    ->modalHeading('Berikan Achievement Khusus')
+                    ->modalDescription(
+                        'Achievement akan diberikan kepada mahasiswa yang dipilih.'
+                    )
+                    ->modalSubmitActionLabel('Berikan Achievement')
+                    ->action(function (Achievement $record, array $data): void {
+                        $result = DB::transaction(function () use ($record, $data) {
+                            $awarded = 0;
+                            $alreadyOwned = 0;
+
+                            foreach ($data['users'] as $userId) {
+                                // Kunci data mahasiswa untuk menghindari pemberian ganda.
+                                $user = User::query()
+                                    ->whereKey($userId)
+                                    ->lockForUpdate()
+                                    ->firstOrFail();
+
+                                $userAchievement = UserAchievement::query()
+                                    ->where('user_id', $user->id)
+                                    ->where('achievement_id', $record->id)
+                                    ->lockForUpdate()
+                                    ->first();
+
+                                // Mahasiswa sudah memiliki Achievement ini.
+                                if ($userAchievement?->status === 'completed') {
+                                    $alreadyOwned++;
+                                    continue;
+                                }
+
+                                // Buat atau selesaikan progres Achievement.
+                                if (! $userAchievement) {
+                                    $userAchievement = UserAchievement::create([
+                                        'user_id' => $user->id,
+                                        'achievement_id' => $record->id,
+                                        'progress' => [],
+                                        'status' => 'completed',
+                                        'started_at' => now(),
+                                        'completed_at' => now(),
+                                    ]);
+                                } else {
+                                    $userAchievement->update([
+                                        'progress' => [],
+                                        'status' => 'completed',
+                                        'started_at' => $userAchievement->started_at ?? now(),
+                                        'completed_at' => now(),
+                                    ]);
+                                }
+
+                                // Distribusikan reward yang dikonfigurasi pada Achievement.
+                                app(AchievementRewardService::class)
+                                    ->distribute($user, $userAchievement);
+
+                                $awarded++;
+                            }
+
+                            return [
+                                'awarded' => $awarded,
+                                'already_owned' => $alreadyOwned,
+                            ];
+                        });
+
+                        if ($result['awarded'] > 0) {
+                            Notification::make()
+                                ->title('Achievement berhasil diberikan')
+                                ->body(
+                                    "{$result['awarded']} mahasiswa menerima Achievement."
+                                    . ($result['already_owned'] > 0
+                                        ? " {$result['already_owned']} mahasiswa sudah memilikinya."
+                                        : '')
+                                )
+                                ->success()
+                                ->send();
+                        } else {
+                            Notification::make()
+                                ->title('Tidak ada Achievement baru')
+                                ->body('Semua mahasiswa yang dipilih sudah memiliki Achievement ini.')
+                                ->warning()
+                                ->send();
+                        }
+                    }),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

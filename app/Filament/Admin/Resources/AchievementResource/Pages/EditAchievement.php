@@ -16,4 +16,11 @@ class EditAchievement extends EditRecord
             Actions\DeleteAction::make(),
         ];
     }
+
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        $data['criteria'] = $data['criteria'] ?? [];
+
+        return $data;
+    }
 }

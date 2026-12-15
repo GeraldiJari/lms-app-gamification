@@ -178,7 +178,7 @@ class AssignmentController extends Controller
             );
 
             // Periksa apakah ada Activity Badge yang memenuhi kriteria.
-            $gamification->syncActivityBadges($user);
+            $gamification->syncAchievements($user);
         }
 
         // Hapus file lama hanya setelah data berhasil disimpan.

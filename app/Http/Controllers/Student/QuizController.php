@@ -500,7 +500,7 @@ class QuizController extends Controller
             );
 
             // Periksa kriteria Activity Badge.
-            $gamification->syncActivityBadges($user);
+            $gamification->syncAchievements($user);
             
         });
     }

@@ -17,223 +17,248 @@
     </div>
 
 
-    {{-- Gamification Overview --}}
-    <div class="grid gap-6 md:grid-cols-2">
 
-        {{-- Total Points --}}
-        <div class="rounded-xl bg-gradient-to-br from-indigo-600 to-blue-700 p-6 text-white shadow-sm">
+{{-- Gamification Overview --}}
+<div class="grid gap-6 md:grid-cols-2">
 
-            <p class="text-sm font-medium text-indigo-100">
-                Total Points
-            </p>
+    {{-- Total Points --}}
+    <div class="rounded-xl bg-gradient-to-br from-indigo-600 to-blue-700 p-6 text-white shadow-sm">
+        <p class="text-sm font-medium text-indigo-100">Total Points</p>
 
-            <h2 class="mt-2 text-4xl font-bold">
-                {{ number_format($gamification['total_points']) }}
-            </h2>
+        <h2 class="mt-2 text-4xl font-bold">
+            {{ number_format($gamification['total_points']) }}
+        </h2>
 
-            <p class="mt-2 text-sm text-indigo-100">
-                Terus belajar dan kumpulkan poin!
-            </p>
-
-        </div>
-
-        {{-- Earned Badges --}}
-        <div class="rounded-xl bg-white p-6 shadow-sm">
-
-            <p class="text-sm font-medium text-gray-500">
-                Badges Earned
-            </p>
-
-            <h2 class="mt-2 text-4xl font-bold text-gray-800">
-                {{ $gamification['badge_count'] }}
-            </h2>
-
-            <p class="mt-2 text-sm text-gray-500">
-                Pencapaian yang sudah kamu dapatkan.
-            </p>
-
-        </div>
-
+        <p class="mt-2 text-sm text-indigo-100">
+            Terus belajar dan kumpulkan poin!
+        </p>
     </div>
 
-    {{-- Badge Collection --}}
+    {{-- Earned Achievements --}}
     <div class="rounded-xl bg-white p-6 shadow-sm">
+        <p class="text-sm font-medium text-gray-500">
+            Achievements Earned
+        </p>
 
-        <div class="flex items-center justify-between">
-            <h2 class="text-xl font-bold text-gray-800">
-                My Badges
-            </h2>
+        <h2 class="mt-2 text-4xl font-bold text-gray-800">
+            {{ $gamification['achievement_count'] }}
+        </h2>
 
-            <span class="text-sm text-gray-500">
-                {{ $gamification['badge_count'] }} badges
-            </span>
-        </div>
+        <p class="mt-2 text-sm text-gray-500">
+            Pencapaian yang sudah kamu dapatkan.
+        </p>
+    </div>
 
-        @if ($gamification['earned_badges']->isNotEmpty())
+</div>
 
-            <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+{{-- Achievement Collection --}}
+<div class="rounded-xl bg-white p-6 shadow-sm">
 
-                @foreach ($gamification['earned_badges'] as $badge)
+    <div class="flex items-center justify-between">
+        <h2 class="text-xl font-bold text-gray-800">
+            My Achievements
+        </h2>
 
-                    <div class="rounded-xl border border-gray-200 p-4">
+        <span class="text-sm text-gray-500">
+            {{ $gamification['achievement_count'] }} achievements
+        </span>
+    </div>
 
-                        <div class="flex h-20 w-20 items-center justify-center overflow-hidden rounded-xl bg-gray-50">
+    @if ($gamification['earned_achievements']->isNotEmpty())
 
-                            @if ($badge->image_path)
-                                <img
-                                    src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($badge->image_path) }}"
-                                    alt="{{ $badge->name }}"
-                                    class="h-full w-full object-contain p-2"
-                                >
-                            @elseif ($badge->icon)
-                                <span class="text-4xl">
-                                    {{ $badge->icon }}
-                                </span>
-                            @else
-                                <span class="text-4xl">🏅</span>
-                            @endif
+        <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 
-                        </div>
+            @foreach ($gamification['earned_achievements'] as $userAchievement)
 
-                        <h3 class="mt-3 font-semibold text-gray-800">
-                            {{ $badge->name }}
-                        </h3>
+                @php
+                    $achievement = $userAchievement->achievement;
+                @endphp
 
-                        <span class="mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold
-                            {{ match ($badge->rarity) {
-                                'common' => 'bg-gray-100 text-gray-600',
-                                'rare' => 'bg-blue-100 text-blue-700',
-                                'epic' => 'bg-purple-100 text-purple-700',
-                                'legendary' => 'bg-amber-100 text-amber-700',
-                                default => 'bg-gray-100 text-gray-600',
-                            } }}">
-                            {{ ucfirst($badge->rarity) }}
-                        </span>
+                <div class="rounded-xl border border-gray-200 p-4">
 
-                        <p class="mt-1 text-sm text-gray-500">
-                            {{ $badge->description ?? 'Badge pencapaian siswa.' }}
-                        </p>
+                    <div class="flex h-20 w-20 items-center justify-center overflow-hidden rounded-xl bg-gray-50">
 
-                        <p class="mt-3 text-xs text-gray-400">
-                            Diperoleh:
-                            {{ $badge->pivot->earned_at
-                                ? \Illuminate\Support\Carbon::parse($badge->pivot->earned_at)->format('d M Y')
-                                : '-' }}
-                        </p>
+                        @if ($achievement->image_path)
+                            <img
+                                src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($achievement->image_path) }}"
+                                alt="{{ $achievement->name }}"
+                                class="h-full w-full object-contain p-2"
+                            >
+                        @elseif ($achievement->icon)
+                            <span class="text-4xl">
+                                {{ $achievement->icon }}
+                            </span>
+                        @else
+                            <span class="text-4xl">🏆</span>
+                        @endif
 
                     </div>
 
-                @endforeach
-
-            </div>
-
-        @else
-
-            <div class="mt-5 rounded-xl border border-dashed border-gray-300 p-6 text-center">
-
-                <div class="text-4xl">🎯</div>
-
-                <p class="mt-3 font-medium text-gray-700">
-                    Belum ada badge.
-                </p>
-
-                <p class="mt-1 text-sm text-gray-500">
-                    Selesaikan materi, tugas, dan kuis untuk mendapatkan badge pertamamu.
-                </p>
-
-            </div>
-
-        @endif
-
-    </div>
-
-    {{-- Next Badge --}}
-    @if ($gamification['next_badge'])
-
-        <div class="rounded-xl bg-white p-6 shadow-sm">
-
-            <h2 class="text-lg font-bold text-gray-800">
-                Next Achievement
-            </h2>
-
-            
-            <div class="mt-4 flex items-start gap-4">
-
-                {{-- Badge Image / Icon --}}
-                <div class="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gray-50">
-
-                    @if ($gamification['next_badge']->image_path)
-                        <img
-                            src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($gamification['next_badge']->image_path) }}"
-                            alt="{{ $gamification['next_badge']->name }}"
-                            class="h-full w-full object-contain p-2"
-                        >
-                    @elseif ($gamification['next_badge']->icon)
-                        <span class="text-5xl">
-                            {{ $gamification['next_badge']->icon }}
-                        </span>
-                    @else
-                        <span class="text-5xl">🏅</span>
-                    @endif
-
-                </div>
-
-                {{-- Badge Information --}}
-                <div class="min-w-0 flex-1">
-
-                    <h3 class="font-semibold text-gray-800">
-                        {{ $gamification['next_badge']->name }}
+                    <h3 class="mt-3 font-semibold text-gray-800">
+                        {{ $achievement->name }}
                     </h3>
 
-                    <p class="mt-1 text-sm text-gray-500">
-                        {{ $gamification['next_badge']->description ?? 'Badge pencapaian siswa.' }}
-                    </p>
-
                     <span class="mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold
-                        {{ match ($gamification['next_badge']->rarity) {
+                        {{ match ($achievement->rarity) {
                             'common' => 'bg-gray-100 text-gray-600',
                             'rare' => 'bg-blue-100 text-blue-700',
                             'epic' => 'bg-purple-100 text-purple-700',
                             'legendary' => 'bg-amber-100 text-amber-700',
                             default => 'bg-gray-100 text-gray-600',
                         } }}">
-                        {{ ucfirst($gamification['next_badge']->rarity) }}
+                        {{ ucfirst($achievement->rarity) }}
                     </span>
 
-                    <p class="mt-3 text-sm font-semibold text-indigo-600">
-                        Target: {{ number_format($gamification['next_badge']->required_points) }} pts
+                    <p class="mt-1 text-sm text-gray-500">
+                        {{ $achievement->description ?? 'Achievement pencapaian siswa.' }}
+                    </p>
+
+                    <p class="mt-3 text-xs text-gray-400">
+                        Diperoleh:
+                        {{ $userAchievement->completed_at?->format('d M Y') ?? '-' }}
                     </p>
 
                 </div>
 
-            </div>
+            @endforeach
 
+        </div>
 
-            @php
-                $requiredPoints = (int) $gamification['next_badge']->required_points;
-                $currentPoints = (int) $gamification['total_points'];
+    @else
 
-                $badgeProgress = $requiredPoints > 0
-                    ? min(100, ($currentPoints / $requiredPoints) * 100)
-                    : 100;
-            @endphp
+        <div class="mt-5 rounded-xl border border-dashed border-gray-300 p-6 text-center">
+            <div class="text-4xl">🎯</div>
 
-            <div class="mt-4 h-2 overflow-hidden rounded-full bg-gray-100">
-                <div
-                    class="h-full rounded-full bg-indigo-600"
-                    style="width: {{ $badgeProgress }}%"
-                ></div>
-            </div>
-
-            <p class="mt-2 text-sm text-gray-500">
-                {{ $currentPoints }} / {{ $requiredPoints }} points
+            <p class="mt-3 font-medium text-gray-700">
+                Belum ada Achievement.
             </p>
 
+            <p class="mt-1 text-sm text-gray-500">
+                Selesaikan materi, tugas, dan kuis untuk mendapatkan Achievement pertamamu.
+            </p>
         </div>
 
     @endif
 
-    
+</div>
+
+{{-- Next Achievements --}}
+@if ($gamification['next_achievements']->isNotEmpty())
+
+    <div class="rounded-xl bg-white p-6 shadow-sm">
+
+        <h2 class="text-lg font-bold text-gray-800">
+            Next Achievements
+        </h2>
+
+        <div class="mt-4 grid gap-4 md:grid-cols-2">
+
+            @foreach ($gamification['next_achievements'] as $achievement)
+
+                @php
+                    $progress = $achievement->userAchievements->first();
+                    $criteria = $achievement->criteria ?? [];
+                    $progressData = $progress?->progress ?? [];
+                @endphp
+
+                <div class="rounded-xl border border-gray-200 p-4">
+
+                    <div class="flex items-start gap-4">
+
+                        <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gray-50">
+
+                            @if ($achievement->image_path)
+                                <img
+                                    src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($achievement->image_path) }}"
+                                    alt="{{ $achievement->name }}"
+                                    class="h-full w-full object-contain p-2"
+                                >
+                            @elseif ($achievement->icon)
+                                <span class="text-4xl">
+                                    {{ $achievement->icon }}
+                                </span>
+                            @else
+                                <span class="text-4xl">🏆</span>
+                            @endif
+
+                        </div>
+
+                        <div class="min-w-0 flex-1">
+
+                            <h3 class="font-semibold text-gray-800">
+                                {{ $achievement->name }}
+                            </h3>
+
+                            <p class="mt-1 text-sm text-gray-500">
+                                {{ $achievement->description ?? 'Achievement pencapaian siswa.' }}
+                            </p>
+
+                            <span class="mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold
+                                {{ match ($achievement->rarity) {
+                                    'common' => 'bg-gray-100 text-gray-600',
+                                    'rare' => 'bg-blue-100 text-blue-700',
+                                    'epic' => 'bg-purple-100 text-purple-700',
+                                    'legendary' => 'bg-amber-100 text-amber-700',
+                                    default => 'bg-gray-100 text-gray-600',
+                                } }}">
+                                {{ ucfirst($achievement->rarity) }}
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    @if (!empty($criteria))
+
+                        <div class="mt-4 space-y-3">
+
+                            @foreach ($criteria as $key => $target)
+
+                                @php
+                                    $current = (int) ($progressData[$key] ?? 0);
+                                    $target = (int) $target;
+                                    $percentage = $target > 0
+                                        ? min(100, ($current / $target) * 100)
+                                        : 0;
+                                @endphp
+
+                                <div>
+                                    <div class="mb-1 flex justify-between text-xs text-gray-500">
+                                        <span>{{ ucwords(str_replace('_', ' ', $key)) }}</span>
+                                        <span>{{ $current }} / {{ $target }}</span>
+                                    </div>
+
+                                    <div class="h-2 overflow-hidden rounded-full bg-gray-100">
+                                        <div
+                                            class="h-full rounded-full bg-indigo-600"
+                                            style="width: {{ $percentage }}%"
+                                        ></div>
+                                    </div>
+                                </div>
+
+                            @endforeach
+
+                        </div>
+
+                    @else
+
+                        <p class="mt-4 text-sm text-gray-500">
+                            Achievement ini diberikan secara khusus.
+                        </p>
+
+                    @endif
+
+                </div>
+
+            @endforeach
+
+        </div>
+
+    </div>
+
+@endif
+
+
     {{-- Join Course --}}
     <div class="bg-white rounded-xl shadow-sm p-6">
         <h2 class="text-xl font-bold">
