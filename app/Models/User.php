@@ -3,6 +3,8 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -16,6 +18,7 @@ use App\Models\Point;
 use App\Models\PointLog;
 use App\Models\Badge;
 use App\Models\MaterialProgress;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class User extends Authenticatable implements FilamentUser
 {
@@ -102,5 +105,31 @@ class User extends Authenticatable implements FilamentUser
     public function userAchievements()
     {
         return $this->hasMany(UserAchievement::class);
+    }
+
+    /**
+     * Reward yang dimiliki user.
+     */
+    public function userRewards(): HasMany
+    {
+        return $this->hasMany(UserReward::class);
+    }
+
+    /**
+     * Pengaturan tampilan profil user.
+     */
+    public function profileSettings(): HasOne
+    {
+        return $this->hasOne(UserProfileSetting::class);
+    }
+
+    /**
+     * Reward yang dimiliki user melalui relasi many-to-many.
+     */
+    public function rewards(): BelongsToMany
+    {
+        return $this->belongsToMany(Reward::class, 'user_rewards')
+            ->withPivot(['id', 'source_type', 'source_id', 'acquired_at'])
+            ->withTimestamps();
     }
 }

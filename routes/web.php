@@ -10,6 +10,7 @@ use App\Http\Controllers\Student\MaterialController as StudentMaterialController
 use App\Http\Controllers\Student\AssignmentController as StudentAssignmentController;
 use App\Http\Controllers\Admin\SubmissionDownloadController;
 use App\Http\Controllers\Student\QuizController as StudentQuizController;
+use App\Http\Controllers\Student\ProfileController as StudentProfileController;
 
 
 Route::get('/phpinfo', function () {
@@ -69,6 +70,17 @@ Route::middleware(['auth','student'])
             StudentDashboardController::class,
             'index'
         ])->name('student.dashboard');
+
+        // Student Profile
+        Route::get('/profile', [
+            StudentProfileController::class,
+            'index'
+        ])->name('student.profile.index');
+
+        Route::patch('/profile/customization', [
+            StudentProfileController::class,
+            'update'
+        ])->name('student.profile.customization.update');
 
         Route::post(
             '/learning/courses/{course}/sessions/{session}/materials/{material}/complete',
