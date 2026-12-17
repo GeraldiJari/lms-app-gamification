@@ -8,40 +8,35 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('user_profile_settings', function (Blueprint $table) {
+        Schema::create('user_rewards', function (Blueprint $table) {
             $table->id();
 
             $table->foreignId('user_id')
-                ->unique()
                 ->constrained()
                 ->cascadeOnDelete();
 
-            $table->foreignId('equipped_avatar_id')
-                ->nullable()
+            $table->foreignId('reward_id')
                 ->constrained('rewards')
-                ->nullOnDelete();
+                ->restrictOnDelete();
 
-            $table->foreignId('equipped_frame_id')
-                ->nullable()
-                ->constrained('rewards')
-                ->nullOnDelete();
+            // Sumber perolehan item, misalnya UserAchievement.
+            $table->nullableMorphs('source');
 
-            $table->foreignId('equipped_title_id')
-                ->nullable()
-                ->constrained('rewards')
-                ->nullOnDelete();
-
-            $table->foreignId('equipped_decoration_id')
-                ->nullable()
-                ->constrained('rewards')
-                ->nullOnDelete();
+            $table->timestamp('acquired_at')->useCurrent();
 
             $table->timestamps();
+
+            // Satu siswa hanya memiliki satu kepemilikan
+            // untuk setiap jenis Reward.
+            $table->unique(
+                ['user_id', 'reward_id'],
+                'user_reward_unique'
+            );
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('user_profile_settings');
+        Schema::dropIfExists('user_rewards');
     }
 };

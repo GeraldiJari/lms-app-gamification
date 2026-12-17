@@ -11,6 +11,8 @@ class UserReward extends Model
     protected $fillable = [
         'user_id',
         'reward_id',
+        'source_type',
+        'source_id',
         'acquired_at',
     ];
 

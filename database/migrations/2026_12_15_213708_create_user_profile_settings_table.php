@@ -6,20 +6,40 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('user_profile_settings', function (Blueprint $table) {
             $table->id();
+
+            $table->foreignId('user_id')
+                ->unique()
+                ->constrained()
+                ->cascadeOnDelete();
+
+            $table->foreignId('equipped_avatar_id')
+                ->nullable()
+                ->constrained('rewards')
+                ->nullOnDelete();
+
+            $table->foreignId('equipped_frame_id')
+                ->nullable()
+                ->constrained('rewards')
+                ->nullOnDelete();
+
+            $table->foreignId('equipped_title_id')
+                ->nullable()
+                ->constrained('rewards')
+                ->nullOnDelete();
+
+            $table->foreignId('equipped_decoration_id')
+                ->nullable()
+                ->constrained('rewards')
+                ->nullOnDelete();
+
             $table->timestamps();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('user_profile_settings');

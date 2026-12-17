@@ -56,6 +56,22 @@
 
             </a>
 
+            {{-- My Profile --}}
+            <a
+                href="{{ route('student.profile.index') }}"
+                class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition
+                    {{ request()->routeIs('student.profile.*')
+                        ? 'bg-indigo-50 text-indigo-700'
+                        : 'text-slate-700 hover:bg-slate-100' }}"
+            >
+                <span class="text-lg">
+                    👤
+                </span>
+
+                <span>
+                    My Profile
+                </span>
+            </a>
 
             {{-- Assignments --}}
             <a
@@ -100,20 +116,18 @@
                 Account
             </p>
 
-
+            {{-- Account Settings --}}
             <a
                 href="{{ route('profile.edit') }}"
                 class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
             >
-
                 <span class="text-lg">
-                    👤
+                    ⚙️
                 </span>
 
                 <span>
-                    Profile
+                    Account Settings
                 </span>
-
             </a>
 
         </div>
