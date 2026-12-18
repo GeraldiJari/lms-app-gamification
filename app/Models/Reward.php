@@ -43,4 +43,33 @@ class Reward extends Model
             ->withPivot(['id', 'source_type', 'source_id', 'acquired_at'])
             ->withTimestamps();
     }
+
+    /**
+     * Collection Set yang menggunakan Reward ini.
+     */
+    public function collectionSetItems(): HasMany
+    {
+        return $this->hasMany(CollectionSetItem::class);
+    }
+
+    /**
+     * Collection Sets tempat Reward ini menjadi anggota.
+     */
+    public function collectionSets(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            CollectionSet::class,
+            'collection_set_items'
+        )
+            ->withPivot(['id', 'sort_order'])
+            ->withTimestamps();
+    }
+
+    /**
+     * Collection Set yang memberikan Reward ini sebagai hadiah.
+     */
+    public function collectionSetRewards(): HasMany
+    {
+        return $this->hasMany(CollectionSetReward::class);
+    }
 }

@@ -132,4 +132,25 @@ class User extends Authenticatable implements FilamentUser
             ->withPivot(['id', 'source_type', 'source_id', 'acquired_at'])
             ->withTimestamps();
     }
+
+    /**
+     * Catatan Collection Set yang telah diselesaikan.
+     */
+    public function collectionSetCompletions(): HasMany
+    {
+        return $this->hasMany(UserCollectionSet::class);
+    }
+
+    /**
+     * Collection Sets yang telah diselesaikan.
+     */
+    public function completedCollectionSets(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            CollectionSet::class,
+            'user_collection_sets'
+        )
+            ->withPivot(['id', 'completed_at'])
+            ->withTimestamps();
+    }
 }
