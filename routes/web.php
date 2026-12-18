@@ -11,6 +11,7 @@ use App\Http\Controllers\Student\AssignmentController as StudentAssignmentContro
 use App\Http\Controllers\Admin\SubmissionDownloadController;
 use App\Http\Controllers\Student\QuizController as StudentQuizController;
 use App\Http\Controllers\Student\ProfileController as StudentProfileController;
+use App\Http\Controllers\Student\CollectionController;
 
 
 Route::get('/phpinfo', function () {
@@ -166,6 +167,13 @@ Route::middleware(['auth','student'])
             '/courses/{course}/sessions/{session}/quizzes/{quiz}/attempts/{attempt}/finish',
             [StudentQuizController::class, 'finish']
         )->name('student.quizzes.finish');
+
+        // Collections Reward
+        Route::get('/collections', [CollectionController::class, 'index'])
+            ->name('student.collections.index');
+
+        Route::get('/collections/{collectionSet}', [CollectionController::class, 'show'])
+            ->name('student.collections.show');
 
 
     });
