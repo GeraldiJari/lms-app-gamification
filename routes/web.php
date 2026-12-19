@@ -168,12 +168,12 @@ Route::middleware(['auth','student'])
             [StudentQuizController::class, 'finish']
         )->name('student.quizzes.finish');
 
-        // Collections Reward
-        Route::get('/collections', [CollectionController::class, 'index'])
-            ->name('student.collections.index');
+        // // Collections Reward
+        // Route::get('/collections', [CollectionController::class, 'index'])
+        //     ->name('student.profile.collections.index');
 
-        Route::get('/collections/{collectionSet}', [CollectionController::class, 'show'])
-            ->name('student.collections.show');
+        // Route::get('/collections/{collectionSet}', [CollectionController::class, 'show'])
+        //     ->name('student.profile.collections.show');
 
 
     });

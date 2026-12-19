@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
+use App\Models\CollectionSet;
 use App\Services\ProfileCustomizationService;
+use App\Services\CollectionSetCompletionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -12,9 +14,11 @@ use Illuminate\Validation\Rule;
 class ProfileController extends Controller
 {
     public function index(
-        ProfileCustomizationService $customization
+        Request $request,
+        ProfileCustomizationService $customization,
+        CollectionSetCompletionService $completionService
     ): View {
-        $user = auth()->user();
+        $user = $request->user();
 
         $settings = $customization->getSettings($user);
 
@@ -25,10 +29,64 @@ class ProfileController extends Controller
             'decoration' => $customization->getOwnedRewards($user, 'decoration'),
         ];
 
+        $tab = $request->query('tab', 'profile');
+
+        if (! in_array($tab, ['profile', 'collections'], true)) {
+            $tab = 'profile';
+        }
+
+        $collections = collect();
+        $selectedCollectionSet = null;
+        $progress = null;
+
+        if ($tab === 'collections') {
+            $collectionQuery = CollectionSet::query()
+                ->where('is_active', true)
+                ->where(function ($query) {
+                    $query->whereNull('starts_at')
+                        ->orWhere('starts_at', '<=', now());
+                })
+                ->where(function ($query) {
+                    $query->whereNull('ends_at')
+                        ->orWhere('ends_at', '>=', now());
+                });
+
+            $collectionId = $request->query('collection');
+
+            if ($collectionId !== null) {
+                $selectedCollectionSet = (clone $collectionQuery)
+                    ->with([
+                        'items.reward',
+                        'completionRewards.reward',
+                    ])
+                    ->findOrFail($collectionId);
+
+                $progress = $completionService->getProgress(
+                    $user,
+                    $selectedCollectionSet
+                );
+            } else {
+                $collections = $collectionQuery
+                    ->with('items.reward')
+                    ->orderByDesc('created_at')
+                    ->get()
+                    ->map(fn (CollectionSet $collectionSet) =>
+                        $completionService->getProgress(
+                            $user,
+                            $collectionSet
+                        )
+                    );
+            }
+        }
+
         return view('student.profile.index', compact(
             'user',
             'settings',
-            'rewards'
+            'rewards',
+            'tab',
+            'collections',
+            'selectedCollectionSet',
+            'progress'
         ));
     }
 

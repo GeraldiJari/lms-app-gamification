@@ -12,6 +12,7 @@ class AchievementReward extends Model
 
     protected $fillable = [
         'achievement_id',
+        'reward_id',
         'type',
         'reward_data',
     ];

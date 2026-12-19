@@ -91,31 +91,36 @@
 
     </div>
 
+
     {{-- Profile Navigation --}}
     <div class="rounded-xl bg-white p-2 shadow-sm">
-
         <div class="flex flex-wrap gap-2">
 
             <a
-                href="{{ route('student.profile.index') }}"
-                class="rounded-lg bg-indigo-600 px-5 py-3 text-sm font-semibold text-white"
+                href="{{ route('student.profile.index', ['tab' => 'profile']) }}"
+                class="rounded-lg px-5 py-3 text-sm font-semibold transition
+                    {{ $tab === 'profile'
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200' }}"
             >
                 <span class="mr-1">👤</span>
                 Profile
             </a>
 
-            <span
-                class="cursor-not-allowed rounded-lg bg-gray-100 px-5 py-3 text-sm font-medium text-gray-400"
-                title="Akan tersedia pada Milestone 4"
+            <a
+                href="{{ route('student.profile.index', ['tab' => 'collections']) }}"
+                class="rounded-lg px-5 py-3 text-sm font-semibold transition
+                    {{ $tab === 'collections'
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200' }}"
             >
                 <span class="mr-1">🏆</span>
                 Collection Sets
-                <span class="ml-1 text-xs">(Coming Soon)</span>
-            </span>
+            </a>
 
         </div>
-
     </div>
+
 
     {{-- Success Notification --}}
     @if (session('success'))
@@ -138,6 +143,7 @@
     @endif
 
     {{-- Profile Customization --}}
+    @if ($tab === 'profile')
     <div class="rounded-xl bg-white p-6 shadow-sm">
 
         <div>
@@ -274,6 +280,16 @@
         </div>
 
     </div>
+    {{-- Collection Sets --}}
+    @elseif ($tab === 'collections')
+
+    @if ($selectedCollectionSet)
+        @include('student.profile.partials.collection-detail')
+    @else 
+        @include('student.profile.partials.collection-list')
+    @endif
+
+    @endif
 
 </div>
 
