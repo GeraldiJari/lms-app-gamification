@@ -174,6 +174,13 @@
                                                     </form>
                                                 @endif
 
+                                                {{-- <a
+                                                    href="{{ route('student.notifications.open', $notification->id) }}"
+                                                    class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800"
+                                                >
+                                                    Open
+                                                </a> --}}
+
                                             </div>
 
                                         </div>

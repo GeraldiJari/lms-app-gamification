@@ -64,8 +64,20 @@ class GamificationService
 
             $point->increment('total_points', $points);
 
-            // Evaluasi Achievement setelah transaksi terluar selesai.
-            DB::afterCommit(function () use ($lockedUser) {
+            // Notifikasi dan evaluasi Achievement setelah transaksi berhasil.
+            DB::afterCommit(function () use (
+                $lockedUser,
+                $points,
+                $description
+            ) {
+                // Notifikasi Points Received.
+                app(NotificationService::class)->pointsReceived(
+                    $lockedUser,
+                    $points,
+                    $description
+                );
+
+                // Evaluasi Achievement.
                 app(AchievementService::class)
                     ->syncProgress($lockedUser);
             });
@@ -109,24 +121,4 @@ class GamificationService
         return app(AchievementService::class)
             ->syncProgress($user);
     }
-
-    // /**
-    //  * Alias sementara untuk kompatibilitas kode lama.
-    //  *
-    //  * @deprecated Gunakan syncAchievements().
-    //  */
-    // public function syncBadges(User $user): int
-    // {
-    //     return $this->syncAchievements($user);
-    // }
-
-    // /**
-    //  * Alias sementara untuk kompatibilitas kode lama.
-    //  *
-    //  * @deprecated Gunakan syncAchievements().
-    //  */
-    // public function syncActivityBadges(User $user): int
-    // {
-    //     return $this->syncAchievements($user);
-    // }
 }

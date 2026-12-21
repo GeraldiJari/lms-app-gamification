@@ -61,4 +61,31 @@ class NotificationController extends Controller
             'Semua notifikasi berhasil ditandai sudah dibaca.'
         );
     }
+
+    /**
+     * Membuka notifikasi dan menandainya sudah dibaca.
+     */
+    public function open(Request $request, string $id): RedirectResponse
+    {
+        $notification = $request->user()
+            ->notifications()
+            ->whereKey($id)
+            ->firstOrFail();
+
+        $notification->markAsRead();
+
+        $url = $notification->data['url'] ?? null;
+
+        // Hanya izinkan URL relatif internal.
+        if (
+            ! is_string($url) ||
+            ! str_starts_with($url, '/') ||
+            str_starts_with($url, '//') ||
+            str_contains($url, '\\')
+        ) {
+            return redirect()->route('student.notifications.index');
+        }
+
+        return redirect()->to($url);
+    }
 }

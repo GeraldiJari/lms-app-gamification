@@ -193,6 +193,10 @@ Route::middleware(['auth','student'])
             'markAllAsRead',
         ])->name('student.notifications.read-all');
 
+        Route::get('/notifications/{id}/open', [
+            NotificationController::class,
+            'open',
+        ])->name('student.notifications.open');
 
     });
 
