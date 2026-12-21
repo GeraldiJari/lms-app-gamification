@@ -9,6 +9,8 @@ use App\Models\Material;
 use App\Models\Assignment;
 use App\Models\Quiz;
 use App\Models\Session;
+use App\Models\ForumPost;
+use App\Models\ForumReply;
 
 class Course extends Model
 {
@@ -72,5 +74,10 @@ class Course extends Model
                 $course->join_code = $code;
             }
         });
+    }
+    
+    public function forumPosts()
+    {
+        return $this->hasMany(ForumPost::class);
     }
 }

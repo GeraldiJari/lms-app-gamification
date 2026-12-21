@@ -18,6 +18,8 @@ use App\Models\Point;
 use App\Models\PointLog;
 use App\Models\Badge;
 use App\Models\MaterialProgress;
+use App\Models\ForumPost;
+use App\Models\ForumReply;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class User extends Authenticatable implements FilamentUser
@@ -153,4 +155,14 @@ class User extends Authenticatable implements FilamentUser
             ->withPivot(['id', 'completed_at'])
             ->withTimestamps();
     }
-}
+
+    public function forumPosts()
+    {
+        return $this->hasMany(ForumPost::class);
+    }
+
+    public function forumReplies()
+    {
+        return $this->hasMany(ForumReply::class);
+    }
+    }
