@@ -16,12 +16,9 @@ class UserReward extends Model
         'acquired_at',
     ];
 
-    protected function casts(): array
-    {
-        return [
-            'acquired_at' => 'datetime',
-        ];
-    }
+    protected $casts = [
+        'acquired_at' => 'datetime',
+    ];
 
     /**
      * Pemilik Reward.

@@ -5,6 +5,7 @@ namespace App\Filament\Admin\Resources;
 use App\Filament\Admin\Resources\AchievementResource\Pages;
 use App\Models\Achievement;
 use App\Models\Badge;
+use App\Models\Reward;
 use Filament\Forms;
 use Filament\Forms\Get;
 use Filament\Forms\Form;
@@ -33,6 +34,22 @@ class AchievementResource extends Resource
     protected static ?string $pluralModelLabel = 'Achievements';
 
     protected static ?int $navigationSort = 2;
+
+    protected static function prepareRewardData(array $data): array
+    {
+        if (($data['type'] ?? null) === 'points') {
+            $data['reward_id'] = null;
+
+            $data['reward_data'] = [
+                'amount' => (int) ($data['amount'] ?? 0),
+            ];
+        } elseif (($data['type'] ?? null) === 'item') {
+            $data['reward_data'] = [];
+            unset($data['amount']);
+        }
+
+        return $data;
+    }
 
     // protected static bool $shouldRegisterNavigation = false;
 
@@ -214,66 +231,106 @@ class AchievementResource extends Resource
 
                     ]),
 
-                // 3. REWARDS
-                Forms\Components\Section::make('Achievement Rewards')
-                    ->description(
-                        'Reward tambahan yang diberikan setelah Achievement diperoleh. Reward bersifat opsional.'
-                    )
-                    ->schema([
 
-                        Forms\Components\Repeater::make('rewards')
-                            ->label('Daftar Reward')
-                            ->relationship()
-                            ->schema([
+                    // 3. REWARDS
+                    Forms\Components\Section::make('Achievement Rewards')
+                        ->description(
+                            'Atur hadiah tambahan yang diberikan setelah Achievement diperoleh. Reward dapat berupa Points atau Item.'
+                        )
+                        ->schema([
 
-                                Forms\Components\Select::make('type')
-                                    ->label('Jenis Reward')
-                                    ->options([
-                                        'points' => 'Points',
-                                    ])
-                                    ->live()
-                                    ->required(),
+                            Forms\Components\Repeater::make('rewards')
+                                ->label('Daftar Reward')
+                                ->relationship()
+                                ->schema([
 
-                                Forms\Components\TextInput::make('amount')
-                                    ->label('Jumlah Points')
-                                    ->numeric()
-                                    ->integer()
-                                    ->minValue(1)
-                                    ->visible(fn (Get $get): bool =>
-                                        $get('type') === 'points'
-                                    )
-                                    ->required(fn (Get $get): bool =>
-                                        $get('type') === 'points'
-                                    ),
+                                    Forms\Components\Select::make('type')
+                                        ->label('Jenis Reward')
+                                        ->options([
+                                            'points' => 'Points',
+                                            'item' => 'Item',
+                                        ])
+                                        ->live()
+                                        ->required(),
 
-                            ])
-                            ->columns(2)
-                            ->addActionLabel('Tambah Reward')
-                            ->reorderable()
-                            ->mutateRelationshipDataBeforeCreateUsing(
-                                function (array $data): array {
-                                    $data['reward_data'] = [
-                                        'amount' => (int) ($data['amount'] ?? 0),
-                                    ];
+                                    Forms\Components\TextInput::make('amount')
+                                        ->label('Jumlah Points')
+                                        ->numeric()
+                                        ->integer()
+                                        ->minValue(1)
+                                        ->visible(fn (Get $get): bool =>
+                                            $get('type') === 'points'
+                                        )
+                                        ->required(fn (Get $get): bool =>
+                                            $get('type') === 'points'
+                                        ),
 
-                                    unset($data['amount']);
+                                    Forms\Components\Select::make('reward_id')
+                                        ->label('Pilih Item')
+                                        ->options(fn (): array => Reward::query()
+                                            ->whereIn('type', [
+                                                'avatar',
+                                                'frame',
+                                                'title',
+                                                'decoration',
+                                            ])
+                                            ->where('is_active', true)
+                                            ->orderBy('name')
+                                            ->pluck('name', 'id')
+                                            ->all()
+                                        )
+                                        ->searchable()
+                                        ->preload()
+                                        ->visible(fn (Get $get): bool =>
+                                            $get('type') === 'item'
+                                        )
+                                        ->required(fn (Get $get): bool =>
+                                            $get('type') === 'item'
+                                        )
+                                        ->rules([
+                                            'exists:rewards,id',
+                                        ])
+                                        ->helperText(
+                                            'Item diambil dari katalog Rewards yang aktif.'
+                                        ),
 
-                                    return $data;
-                                }
-                            )
-                            ->mutateRelationshipDataBeforeSaveUsing(
-                                function (array $data): array {
-                                    $data['reward_data'] = [
-                                        'amount' => (int) ($data['amount'] ?? 0),
-                                    ];
+                                ])
+                                ->columns(2)
+                                ->defaultItems(0)
+                                ->addActionLabel('Tambah Reward')
+                                ->reorderable()
 
-                                    unset($data['amount']);
+                                // Mengambil kembali jumlah Points ketika data diedit.
+                                ->mutateRelationshipDataBeforeFillUsing(
+                                    function (array $data): array {
+                                        if (($data['type'] ?? null) === 'points') {
+                                            $data['amount'] = (int) data_get(
+                                                $data['reward_data'] ?? [],
+                                                'amount',
+                                                0
+                                            );
+                                        }
 
-                                    return $data;
-                                }
-                            ),
+                                        return $data;
+                                    }
+                                )
 
-                    ]),
+                                // Menyimpan konfigurasi reward baru.
+                                ->mutateRelationshipDataBeforeCreateUsing(
+                                    function (array $data): array {
+                                        return static::prepareRewardData($data);
+                                    }
+                                )
+
+                                // Memperbarui konfigurasi reward.
+                                ->mutateRelationshipDataBeforeSaveUsing(
+                                    function (array $data): array {
+                                        return static::prepareRewardData($data);
+                                    }
+                                ),
+
+                        ]),
+
 
             ]);
     }

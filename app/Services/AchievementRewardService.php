@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\User;
 use App\Models\UserAchievement;
+use App\Models\UserReward;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -13,12 +14,6 @@ class AchievementRewardService
         protected GamificationService $gamificationService
     ) {}
 
-    /**
-     * Distribusikan seluruh reward dari Achievement
-     * yang berhasil diselesaikan pengguna.
-     *
-     * @return int Jumlah reward baru yang berhasil diberikan.
-     */
     public function distribute(
         User $user,
         UserAchievement $userAchievement
@@ -28,14 +23,14 @@ class AchievementRewardService
             $userAchievement
         ) {
             $userAchievement = UserAchievement::query()
-                ->with('achievement.rewards')
+                ->with('achievement.rewards.reward')
                 ->whereKey($userAchievement->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
             if ($userAchievement->user_id !== $user->id) {
                 throw new RuntimeException(
-                    'Achievement bukan milik pengguna tersebut.'
+                    'Achievement bukan milik pengguna ini.'
                 );
             }
 
@@ -46,21 +41,24 @@ class AchievementRewardService
             $distributed = 0;
 
             foreach ($userAchievement->achievement->rewards as $reward) {
-                $rewardData = $reward->reward_data;
-
-                if (! is_array($rewardData)) {
-                    throw new RuntimeException(
-                        'Data Achievement Reward tidak valid.'
-                    );
-                }
-
                 switch ($reward->type) {
+
+                    // REWARD POINTS
                     case 'points':
+
+                        $rewardData = $reward->reward_data;
+
+                        if (! is_array($rewardData)) {
+                            throw new RuntimeException(
+                                'Data Achievement Points tidak valid.'
+                            );
+                        }
+
                         $amount = (int) ($rewardData['amount'] ?? 0);
 
                         if ($amount <= 0) {
                             throw new RuntimeException(
-                                'Jumlah Points tidak valid.'
+                                'Jumlah Achievement Points harus lebih dari 0.'
                             );
                         }
 
@@ -68,8 +66,8 @@ class AchievementRewardService
                             $user,
                             $userAchievement,
                             $amount,
-                            'Reward Achievement: ' .
-                                $userAchievement->achievement->name,
+                            'Reward Achievement: '
+                                . $userAchievement->achievement->name,
                             'achievement_reward_' . $reward->id
                         );
 
@@ -79,10 +77,60 @@ class AchievementRewardService
 
                         break;
 
+                    // REWARD ITEM
+                    case 'item':
+
+                        $item = $reward->reward;
+
+                        if (! $item) {
+                            throw new RuntimeException(
+                                'Item Achievement Reward tidak ditemukan.'
+                            );
+                        }
+
+                        if (! $item->is_active) {
+                            throw new RuntimeException(
+                                'Item Achievement Reward tidak aktif: '
+                                    . $item->name
+                            );
+                        }
+
+                        if (! in_array($item->type, [
+                            'avatar',
+                            'frame',
+                            'title',
+                            'decoration',
+                        ], true)) {
+                            throw new RuntimeException(
+                                'Jenis item Achievement Reward tidak valid.'
+                            );
+                        }
+
+                        // Hindari kepemilikan item ganda.
+                        $userReward = UserReward::firstOrCreate(
+                            [
+                                'user_id' => $user->id,
+                                'reward_id' => $item->id,
+                            ],
+                            [
+                                'source_type' =>
+                                    $userAchievement->getMorphClass(),
+                                'source_id' => $userAchievement->id,
+                                'acquired_at' => now(),
+                            ]
+                        );
+
+                        if ($userReward->wasRecentlyCreated) {
+                            $distributed++;
+                        }
+
+                        break;
+
                     default:
+
                         throw new RuntimeException(
-                            'Jenis Achievement Reward belum didukung: ' .
-                                $reward->type
+                            'Jenis Achievement Reward belum didukung: '
+                                . $reward->type
                         );
                 }
             }

@@ -92,6 +92,7 @@
     </div>
 
 
+
     {{-- Profile Navigation --}}
     <div class="rounded-xl bg-white p-2 shadow-sm">
         <div class="flex flex-wrap gap-2">
@@ -118,8 +119,20 @@
                 Collection Sets
             </a>
 
+            <a
+                href="{{ route('student.profile.index', ['tab' => 'history']) }}"
+                class="rounded-lg px-5 py-3 text-sm font-semibold transition
+                    {{ $tab === 'history'
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200' }}"
+            >
+                <span class="mr-1">📜</span>
+                Acquisition History
+            </a>
+
         </div>
     </div>
+
 
 
     {{-- Success Notification --}}
@@ -288,8 +301,150 @@
     @else 
         @include('student.profile.partials.collection-list')
     @endif
+    
+
+    {{-- Acquisition History --}}
+    @elseif ($tab === 'history')
+
+    <div class="rounded-xl bg-white p-6 shadow-sm">
+
+        <div>
+            <h2 class="text-xl font-bold text-gray-800">
+                Acquisition History
+            </h2>
+
+            <p class="mt-1 text-sm text-gray-500">
+                Riwayat Reward yang berhasil kamu peroleh.
+            </p>
+        </div>
+
+        @if ($acquisitionHistory->isEmpty())
+
+            <div class="mt-8 rounded-xl border border-dashed border-gray-300 p-10 text-center">
+                <div class="text-4xl">🎁</div>
+
+                <h3 class="mt-3 font-semibold text-gray-700">
+                    Belum Ada Riwayat
+                </h3>
+
+                <p class="mt-1 text-sm text-gray-500">
+                    Reward yang kamu peroleh nantinya akan tercatat di sini.
+                </p>
+            </div>
+
+        @else
+
+            <div class="mt-6 space-y-4">
+
+                @foreach ($acquisitionHistory as $record)
+
+                    @php
+                        $reward = $record->reward;
+                        $source = $record->source;
+
+                        $sourceLabel = 'Unknown Source';
+                        $sourceName = 'Sumber tidak tersedia';
+
+                        if ($source) {
+                            $sourceClass = class_basename($source);
+
+                            if ($sourceClass === 'UserAchievement') {
+                                $sourceLabel = 'Achievement';
+                                $sourceName = $source->achievement?->name
+                                    ?? 'Achievement';
+                            } elseif ($sourceClass === 'UserCollectionSet') {
+                                $sourceLabel = 'Collection Set';
+                                $sourceName = $source->collectionSet?->name
+                                    ?? 'Collection Set';
+                            } else {
+                                $sourceLabel = str($sourceClass)
+                                    ->replace('User', '')
+                                    ->headline()
+                                    ->toString();
+
+                                $sourceName = $sourceLabel;
+                            }
+                        }
+                    @endphp
+
+                    <div class="flex flex-col gap-4 rounded-xl border border-gray-200 p-4 sm:flex-row sm:items-center">
+
+                        {{-- Reward Image --}}
+                        <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-indigo-50">
+
+                            @if ($reward?->image_path)
+                                <img
+                                    src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($reward->image_path) }}"
+                                    alt="{{ $reward->name }}"
+                                    class="h-full w-full object-cover"
+                                >
+                            @else
+                                <span class="text-3xl">🎁</span>
+                            @endif
+
+                        </div>
+
+                        {{-- Reward Information --}}
+                        <div class="min-w-0 flex-1">
+
+                            <div class="flex flex-wrap items-center gap-2">
+
+                                <h3 class="font-semibold text-gray-800">
+                                    {{ $reward?->name ?? 'Reward tidak tersedia' }}
+                                </h3>
+
+                                @if ($reward)
+                                    <span class="rounded-full bg-indigo-100 px-2 py-1 text-xs font-medium text-indigo-700">
+                                        {{ ucfirst($reward->type) }}
+                                    </span>
+
+                                    <span class="rounded-full bg-gray-100 px-2 py-1 text-xs text-gray-600">
+                                        {{ ucfirst($reward->rarity) }}
+                                    </span>
+                                @endif
+
+                            </div>
+
+                            <p class="mt-1 text-sm text-gray-500">
+                                Source:
+                                <span class="font-medium text-gray-700">
+                                    {{ $sourceLabel }}
+                                </span>
+                                — {{ $sourceName }}
+                            </p>
+
+                            <p class="mt-1 text-xs text-gray-400">
+                                Acquired at:
+                                {{ $record->acquired_at?->format('d M Y, H:i') ?? '-' }}
+                            </p>
+
+                        </div>
+
+                        <div class="shrink-0">
+                            <span class="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
+                                Acquired
+                            </span>
+                        </div>
+
+                    </div>
+
+                @endforeach
+
+            </div>
+
+            {{-- Pagination --}}
+            <div class="mt-6">
+                {{ $acquisitionHistory->links() }}
+            </div>
+
+        @endif
+
+    </div>
+    
 
     @endif
+
+    
 
 </div>
 

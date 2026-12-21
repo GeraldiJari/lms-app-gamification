@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use App\Models\AchievementReward;
 
 class Reward extends Model
 {
@@ -18,13 +19,10 @@ class Reward extends Model
         'is_active',
     ];
 
-    protected function casts(): array
-    {
-        return [
-            'metadata' => 'array',
-            'is_active' => 'boolean',
-        ];
-    }
+    protected $casts = [
+        'metadata' => 'array',
+        'is_active' => 'boolean',
+    ];
 
     /**
      * Seluruh kepemilikan Reward.
@@ -71,5 +69,10 @@ class Reward extends Model
     public function collectionSetRewards(): HasMany
     {
         return $this->hasMany(CollectionSetReward::class);
+    }
+
+    public function achievementRewards(): HasMany
+    {
+        return $this->hasMany(AchievementReward::class);
     }
 }

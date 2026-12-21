@@ -66,7 +66,7 @@
                 Collection Items
             </h3>
             <p class="text-sm text-gray-500">
-                Kumpulkan seluruh item berikut.
+                Kumpulkan seluruh item berikut dan periksa sumber perolehannya.
             </p>
         </div>
 
@@ -76,10 +76,17 @@
                 @php
                     $owned = $progress['owned_items']->contains('id', $item->id);
                     $reward = $item->reward;
+
+                    $achievementSources = $reward
+                        ? $reward->achievementRewards
+                            ->where('type', 'item')
+                            ->filter(fn ($source) => $source->achievement !== null)
+                        : collect();
                 @endphp
 
-                <div class="overflow-hidden rounded-xl border {{ $owned ? 'border-green-200 bg-green-50' : 'border-gray-200' }}">
+                <div class="overflow-hidden rounded-xl border {{ $owned ? 'border-green-200 bg-green-50' : 'border-gray-200 bg-white' }}">
 
+                    {{-- Item Image --}}
                     <div class="aspect-square bg-gray-100">
                         @if ($reward?->image_path)
                             <img
@@ -94,15 +101,26 @@
                         @endif
                     </div>
 
-                    <div class="space-y-2 p-3">
-                        <h4 class="truncate text-sm font-semibold text-gray-800">
-                            {{ $reward?->name ?? 'Reward tidak tersedia' }}
-                        </h4>
+                    {{-- Item Information --}}
+                    <div class="space-y-3 p-3">
 
-                        <p class="text-xs capitalize text-gray-500">
-                            {{ $reward?->type ?? '-' }}
-                        </p>
+                        <div>
+                            <h4 class="truncate text-sm font-semibold text-gray-800">
+                                {{ $reward?->name ?? 'Reward tidak tersedia' }}
+                            </h4>
 
+                            <p class="text-xs capitalize text-gray-500">
+                                {{ $reward?->type ?? '-' }}
+                            </p>
+
+                            @if ($reward)
+                                <p class="mt-1 text-xs capitalize text-gray-400">
+                                    {{ $reward->rarity }}
+                                </p>
+                            @endif
+                        </div>
+
+                        {{-- Ownership Status --}}
                         @if ($owned)
                             <span class="inline-block rounded-full bg-green-100 px-2 py-1 text-xs font-semibold text-green-700">
                                 ✓ Owned
@@ -112,6 +130,40 @@
                                 Not Owned
                             </span>
                         @endif
+
+                        {{-- Acquisition Sources --}}
+                        <div class="border-t border-gray-200 pt-3 space-y-2">
+
+                            <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                Acquisition Source
+                            </p>
+
+                            @forelse ($achievementSources as $source)
+                                <div class="rounded-lg bg-indigo-50 p-2">
+                                    <div class="flex items-start gap-2">
+                                        <span class="text-indigo-600">
+                                            🏆
+                                        </span>
+
+                                        <div class="min-w-0">
+                                            <p class="text-xs font-medium text-indigo-700">
+                                                Achievement
+                                            </p>
+
+                                            <p class="break-words text-xs text-gray-700">
+                                                {{ $source->achievement->name }}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            @empty
+                                <p class="text-xs text-gray-400">
+                                    Belum ada Achievement yang dikonfigurasi sebagai sumber item ini.
+                                </p>
+                            @endforelse
+
+                        </div>
+
                     </div>
 
                 </div>

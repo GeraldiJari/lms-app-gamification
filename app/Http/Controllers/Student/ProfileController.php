@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
 use App\Models\CollectionSet;
+use App\Models\UserReward;
 use App\Services\ProfileCustomizationService;
 use App\Services\CollectionSetCompletionService;
 use Illuminate\Http\RedirectResponse;
@@ -31,13 +32,18 @@ class ProfileController extends Controller
 
         $tab = $request->query('tab', 'profile');
 
-        if (! in_array($tab, ['profile', 'collections'], true)) {
+        if (! in_array($tab, [
+            'profile',
+            'collections',
+            'history',
+        ], true)) {
             $tab = 'profile';
         }
 
         $collections = collect();
         $selectedCollectionSet = null;
         $progress = null;
+        $acquisitionHistory = null;
 
         if ($tab === 'collections') {
             $collectionQuery = CollectionSet::query()
@@ -56,7 +62,7 @@ class ProfileController extends Controller
             if ($collectionId !== null) {
                 $selectedCollectionSet = (clone $collectionQuery)
                     ->with([
-                        'items.reward',
+                        'items.reward.achievementRewards.achievement',
                         'completionRewards.reward',
                     ])
                     ->findOrFail($collectionId);
@@ -67,7 +73,9 @@ class ProfileController extends Controller
                 );
             } else {
                 $collections = $collectionQuery
-                    ->with('items.reward')
+                    ->with([
+                        'items.reward.achievementRewards.achievement',
+                    ])
                     ->orderByDesc('created_at')
                     ->get()
                     ->map(fn (CollectionSet $collectionSet) =>
@@ -79,6 +87,19 @@ class ProfileController extends Controller
             }
         }
 
+        if ($tab === 'history') {
+            $acquisitionHistory = UserReward::query()
+                ->where('user_id', $user->id)
+                ->with([
+                    'reward',
+                    'source',
+                ])
+                ->orderByDesc('acquired_at')
+                ->orderByDesc('id')
+                ->paginate(12)
+                ->withQueryString();
+        }
+
         return view('student.profile.index', compact(
             'user',
             'settings',
@@ -86,7 +107,8 @@ class ProfileController extends Controller
             'tab',
             'collections',
             'selectedCollectionSet',
-            'progress'
+            'progress',
+            'acquisitionHistory'
         ));
     }
 

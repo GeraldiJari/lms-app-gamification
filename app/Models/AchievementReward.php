@@ -25,4 +25,9 @@ class AchievementReward extends Model
     {
         return $this->belongsTo(Achievement::class);
     }
+
+    public function reward(): BelongsTo
+    {
+        return $this->belongsTo(Reward::class);
+    }
 }

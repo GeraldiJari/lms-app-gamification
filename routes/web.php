@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\SubmissionDownloadController;
 use App\Http\Controllers\Student\QuizController as StudentQuizController;
 use App\Http\Controllers\Student\ProfileController as StudentProfileController;
 use App\Http\Controllers\Student\CollectionController;
+use App\Http\Controllers\Student\NotificationController;
 
 
 Route::get('/phpinfo', function () {
@@ -174,6 +175,23 @@ Route::middleware(['auth','student'])
 
         // Route::get('/collections/{collectionSet}', [CollectionController::class, 'show'])
         //     ->name('student.profile.collections.show');
+
+
+        // Notifications
+        Route::get('/notifications', [
+            NotificationController::class,
+            'index',
+        ])->name('student.notifications.index');
+
+        Route::post('/notifications/{id}/read', [
+            NotificationController::class,
+            'markAsRead',
+        ])->name('student.notifications.read');
+
+        Route::post('/notifications/read-all', [
+            NotificationController::class,
+            'markAllAsRead',
+        ])->name('student.notifications.read-all');
 
 
     });
